@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { db } from '../db/db.js';
+import { db } from '../db/db.ts';
 import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
 import type { NextFunction, Request, Response } from "express";
@@ -18,15 +18,15 @@ router.post('/', async (req , res) => {
     const id = require('crypto').randomUUID();
     const created_at = new Date().toISOString();
 
-    await db.insertInto('feedbacks').values({
-        id, user_id: userId, question: note, answer: '', created_at,
-    }).execute();
+    // await db.insertInto('feedbacks').values({
+    //     id, user_id: userId, question: note, answer: '', created_at,
+    // }).execute();
 
-    const aiAnswer = `Mock feedback for : ${note.slice(0,200)}`;
+    // const aiAnswer = `Mock feedback for : ${note.slice(0,200)}`;
 
-    await db.updateTable('feedbacks').set({ answer: aiAnswer, }).where('id', '=', id).execute();
+    // await db.updateTable('feedbacks').set({ answer: aiAnswer, }).where('id', '=', id).execute();
 
-    res.json({ id, feedback: aiAnswer });
+    res.json({ id, feedback: "aiAnswer" });
 })
 
 router.get('/:id', async (req: Request<FeedbackParams>, res: Response) => {

@@ -1,19 +1,35 @@
-export interface User {
-    id: string;
+import { Kysely , PostgresDialect, type Insertable , type Generated, type Selectable} from 'kysely';
+
+// 공통컬럼 선언
+export interface CommonColumns {
+    id: Generated<string>; // UUID
+    created_at: Generated<Date>;
+    updated_at: Generated<Date | null>;
+}
+export interface User extends CommonColumns {
     email: string;
     password: string;
-    created_at: string;
+    is_verified: boolean;
 }
 
-export interface Feedback {
-    id: string;
+export interface Feedback extends CommonColumns{
     user_id: string;
     question: string;
-    answer: string | null;
-    created_at: string;
+    answer: string;
 }
 
 export interface Database {
     users: User;
-    feddbacks: Feedback;
+    feedbacks: Feedback;
 }
+
+// CommonColumns 필드 Optional 처리
+export type InsertUser = Insertable<User>;
+export type SelectUser = Selectable<User>;
+
+/* db생성 필드 제외하는 방법 , 테이블 추가시 코드 추가해야함
+export type InsertUser = Omit<Insertable<Database['users']>, 'id'>;
+export type InsertFeedback = Omit<Insertable<Database['feedbacks']>, 'id'>;
+export type GeneratedInsert<T> = Omit<Insertable<T>, keyof CommonColumns>
+*/
+
