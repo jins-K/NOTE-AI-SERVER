@@ -4,13 +4,17 @@ import 'express-async-errors';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import authRoutes from './routes/auth.ts';
 import feedbackRoutes from './routes/feedback.ts';
+import cookieParser from 'cookie-parser'; // 💡 1. cookie-parser import
 import { auth } from './middlewares/authMiddlewares.ts';
+import { getDb } from './db/db.ts';
 
 dotenv.config();
+getDb();
 
 const app = express();
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
+app.use(cookieParser()); // 2. cookie-parser 미들웨어 등록
 
 // 1) 인증 불필요한 라우트
 app.use('/auth', authRoutes);
