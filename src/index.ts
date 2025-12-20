@@ -4,6 +4,7 @@ import 'express-async-errors';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import authRoutes from './routes/auth.ts';
 import feedbackRoutes from './routes/feedback.ts';
+import noteRoutes from './routes/note.ts'
 import cookieParser from 'cookie-parser'; // 💡 1. cookie-parser import
 import { auth } from './middlewares/authMiddlewares.ts';
 import { getDb } from './db/db.ts';
@@ -11,18 +12,20 @@ import { getDb } from './db/db.ts';
 dotenv.config();
 getDb();
 
+// 공통 미들웨어 영역
 const app = express();
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
 app.use(cookieParser()); // 2. cookie-parser 미들웨어 등록
 
-// 1) 인증 불필요한 라우트
+// 1) 비인증 구역
 app.use('/auth', authRoutes);
 
-// 2) 여기부터는 모든 요청 인증 필요
+// 2) 인증 구역 시작(여기부터는 모든 요청 인증 필요)
 app.use(auth);
 
 // 3) 인증 필요한 라우트들
+app.use('/note', noteRoutes);
 app.use('/feedback', feedbackRoutes);
 // app.use('/dashboard', dashboardRoutes);
 // app.use('/user', userRoutes);

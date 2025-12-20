@@ -54,12 +54,26 @@ const setAuthCookie = (res: Response, token: string) => {
         sameSite: 'lax',
         maxAge: 7 * 24 * 60 * 60 * 1000
     });
+    // sameSite : strict (요청 사이트와 접속 사이트 일치, 외부링크를 통한 현재사이트 접속 불가)
+    // lax (최상위 탐색을 위한 안전한 HTTP method(GET) 에 한해서 쿠키전송 허용, 외부링크 통한 접속 가능) 
+    // 최상위 탐색이란 브라우저의 주소창에 표시되는 URL 자체를 변경하는 경우
+    // none (항상 쿠키를 전송)
+    // strict는 보안이 중요한 민감한 단기 작업에 사용(비밀번호 변경)
+    // csrf 토큰 (추가 토큰) , 요청 본문이나 헤더에 추가해서 두번 검증하는것.
+    /* 별도의 추가 쿠키를 strict로 발급하고
+    res.cookie('StrictGuard', 'allowed', {
+        httpOnly: true,
+        secure: true,
+        sameSite: 'strict', // 👈 Strict 적용!
+        maxAge: 5 * 60 * 1000 // 5분만 유효
+    });
+    */
 }
 
 // ------------------------------------------------
 // 1. 회원가입 (Register)
 // ------------------------------------------------
-router.post('/register', async (req, res) => {
+router.post('/members', async (req, res) => {
     const { email, password } = req.body;
     const db = getDb();
     // ... (중복 체크, 해싱, DB 삽입 로직 생략) ...
@@ -80,20 +94,13 @@ router.post('/register', async (req, res) => {
     }
 
     const insertedUser = await db.insertInto('users')
-        .columns(['email', 'password', 'is_verified'])
         .values(newUser)
-        .returning('id')
+        .returning(['id', 'email'])
         .executeTakeFirstOrThrow();
-    
-    const token = jwt.sign(
-        { userId: insertedUser.id }, 
-        process.env.JWT_SECRET || 'secret', 
-        { expiresIn : '7d'}
-    );
-
-    setAuthCookie(res, token); 
 
     return res.status(201).json({ 
+        id: insertedUser.id,
+        email: insertedUser.email,
         message: "회원가입이 성공적으로 완료되었습니다.",
     });
 });
@@ -170,3 +177,14 @@ router.post('/logout', (req, res) => {
 });
 
 export default router;
+
+// RESTful API에서 URL경로는 Collection, 리소스의 집합을 나타내는 복수명사로 한다 (members)
+
+// insert , with columns
+// const insertedUser = await db.insertInto('users')
+//     .columns(['email', 'password', 'is_verified'])
+//     .values(newUser)
+//     .returning('id')
+//     .executeTakeFirstOrThrow();
+// columns 없이할때는 그대로 제외하면됨
+//  INSERT INTO "users" ("email", "password") VALUES ('test@a.com', 'hash') RETURNING "id", "email";    
