@@ -1,4 +1,4 @@
-import { Kysely , PostgresDialect, type Insertable } from 'kysely';
+import { Kysely , PostgresDialect, type Insertable , CamelCasePlugin } from 'kysely';
 import { Pool } from 'pg';
 import type { Database } from './types.ts';
 
@@ -39,6 +39,7 @@ export function getDb(): Kysely<Database> {
             }),
         }),
         log: ['query'],
+        plugins: [new CamelCasePlugin()],
     });
 
     return dbInstance;

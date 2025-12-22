@@ -85,4 +85,110 @@ router.get("/", async (req: Request, res: Response) => {
     }
 });
 
+/**
+ * 노트 상세 조회
+ */
+
+router.get("/:id", async (req: Request, res: Response) => {
+    const noteId = req.params.id;
+
+    if (!req.userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    if (!noteId) {
+        return res.status(400).json({ message: "Note ID is required" });
+    }
+
+    const db = getDb();
+    try {
+        const note = await db.selectFrom('notes')
+            .selectAll()
+            .where('id', '=', noteId)
+            .where('user_id', '=', req.userId)
+            .executeTakeFirst();
+
+        if (!note) {
+            return res.status(404).json({ message: "Note not found" });
+        }
+        
+        return res.json(note);
+    } catch (error) {
+        console.error("Note 상세 조회 실패: ", error);
+        return res.status(500).json({ message: "서버 에러" });
+    }
+});
+
+/**
+ *  노트 수정
+ */
+
+router.put("/:id", async (req: Request, res: Response) => {
+    const noteId = req.params.id;
+    const { content } = req.body;
+
+    if (!req.userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    if (!noteId) {
+        return res.status(400).json({ message: "Note ID is required" });
+    }
+
+    const db = getDb();
+    try {
+        const updatedNote = await db.updateTable('notes')
+            .set({
+                content: content,
+                updated_at: new Date()
+            })
+            .where('id', '=', noteId)
+            .where('user_id', '=', req.userId)
+            .returningAll()
+            .executeTakeFirst();
+
+        if (!updatedNote) {
+            return res.status(404).json({ message: "Note not found or not authorized" });
+        }
+
+        return res.json(updatedNote);
+    } catch (error) {
+        console.error("Note 업데이트 실패: ", error);
+        return res.status(500).json({ message: "서버 에러" });
+    }
+});
+
+/**
+ * 노트 삭제
+ */ 
+
+router.delete("/:id", async (req: Request, res: Response) => {
+    const noteId = req.params.id;
+
+    if (!req.userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+    }
+
+    if (!noteId) {
+        return res.status(400).json({ message: "Note ID is required" });
+    }
+
+    const db = getDb();
+    try {
+        const deleteResult = await db.deleteFrom('notes')
+            .where('id', '=', noteId)
+            .where('user_id', '=', req.userId)
+            .executeTakeFirst();
+
+        if (deleteResult.numDeletedRows === BigInt(0)) {
+            return res.status(404).json({ message: "Note not found or not authorized" });
+        }
+
+        return res.status(204).send();
+    } catch (error) {
+        console.error("Note 삭제 실패: ", error);
+        return res.status(500).json({ message: "서버 에러" });
+    }
+});
+
 export default router;
