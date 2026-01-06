@@ -4,6 +4,7 @@ import 'express-async-errors';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import authRoutes from './routes/auth.ts';
 import feedbackRoutes from './routes/feedback.ts';
+import aiRoutes from './routes/ai.ts';
 import noteRoutes from './routes/note.ts'
 import cookieParser from 'cookie-parser'; // 💡 1. cookie-parser import
 import { auth } from './middlewares/authMiddlewares.ts';
@@ -27,6 +28,7 @@ app.use(auth);
 // 3) 인증 필요한 라우트들
 app.use('/note', noteRoutes);
 app.use('/feedback', feedbackRoutes);
+app.use('/ai', aiRoutes);
 // app.use('/dashboard', dashboardRoutes);
 // app.use('/user', userRoutes);
 

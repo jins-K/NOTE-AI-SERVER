@@ -1,7 +1,9 @@
 import { Router, type Request, type Response } from 'express';
 import { getDb } from '../db/db.ts';
 import { randomUUID } from 'crypto';
-import type { InsertNode } from '../db/types.ts';
+import type { InsertNote } from '../db/types.ts';
+import { aiService } from '../services/ai.service.ts';
+import { sql } from 'kysely';
 
 const router = Router();
 /**
@@ -15,13 +17,26 @@ router.post("/", async (req: Request, res: Response) => {
         return res.status(401).json({ message: "Unauthorized" });
     }
 
+    // 2. AI 분석 수행
+    const [aiAnalysis, embeddingArray] = await Promise.all([
+        aiService.analyzeNote(content),
+        aiService.generateEmbedding(content)
+    ]);
+
+    const vectorString = `[${embeddingArray.join(', ')}]`; // pgvector에 맞는 문자열 포맷팅
+
     const db = getDb();
     const now = new Date();
 
-    const newNote: InsertNode = {
+    const newNote: InsertNote = {
         id: randomUUID(),
         user_id: req.userId,
         content: content,
+        title: aiAnalysis?.title || null,
+        summary: aiAnalysis?.summary || null,
+        tags: aiAnalysis?.tags ? aiAnalysis.tags : null,
+        embedding: vectorString,
+        suggestion: aiAnalysis?.suggestions || null,
         created_at: now,
         updated_at: now
     };
@@ -58,7 +73,7 @@ router.get("/", async (req: Request, res: Response) => {
         const notes = await db.selectFrom('notes')
             .selectAll()
             .where('user_id', '=', req.userId!)
-            .orderBy('created_at', 'desc')
+            .orderBy('updated_at', 'desc')
             .limit(limit)
             .offset(offset)
             .execute();
@@ -135,11 +150,24 @@ router.put("/:id", async (req: Request, res: Response) => {
         return res.status(400).json({ message: "Note ID is required" });
     }
 
+    // 2. AI 분석 수행
+    const [aiAnalysis, embeddingArray] = await Promise.all([
+        aiService.analyzeNote(content),
+        aiService.generateEmbedding(content)
+    ]);
+
+    const vectorString = `[${embeddingArray.join(', ')}]`; // pgvector에 맞는 문자열 포맷팅
+
     const db = getDb();
     try {
         const updatedNote = await db.updateTable('notes')
             .set({
                 content: content,
+                title: aiAnalysis?.title || null,
+                summary: aiAnalysis?.summary || null,
+                tags: aiAnalysis?.tags ? aiAnalysis.tags : null,
+                embedding: vectorString,
+                suggestion: aiAnalysis?.suggestions || null,
                 updated_at: new Date()
             })
             .where('id', '=', noteId)
@@ -190,5 +218,32 @@ router.delete("/:id", async (req: Request, res: Response) => {
         return res.status(500).json({ message: "서버 에러" });
     }
 });
+
+/**
+ * 노트 검색
+ */
+router.get("/search", async (req, res) => {
+    try {
+        const { q } = req.query; // 검색어
+        if (!q) return res.status(400).json({ message: "검색어를 입력하세요." });
+
+        // 1. 검색어 임베딩 생성
+        const queryVector = await aiService.generateEmbedding(q as string);
+        const vectorString = `[${(queryVector).join(', ')}]`;
+
+        // 2. 벡터 유사도 검색 (코사인 유사도 방식)
+        const db = getDb();
+        const results = await db.selectFrom('notes')
+        .selectAll()
+        .orderBy(sql`embedding <=> ${vectorString}::vector`)
+        .limit(10)
+        .execute();
+
+        res.json(results);
+    } catch (error) {
+        console.error("노트 검색 실패:", error);
+        res.status(500).json({ message: "서버 에러" });
+    }
+})
 
 export default router;
