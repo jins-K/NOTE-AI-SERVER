@@ -16,32 +16,29 @@ router.post("/", async (req: Request, res: Response) => {
     if (!req.userId) {
         return res.status(401).json({ message: "Unauthorized" });
     }
-
-    // 2. AI 분석 수행
-    const [aiAnalysis, embeddingArray] = await Promise.all([
-        aiService.analyzeNote(content),
-        aiService.generateEmbedding(content)
-    ]);
-
-    const vectorString = `[${embeddingArray.join(', ')}]`; // pgvector에 맞는 문자열 포맷팅
-
-    const db = getDb();
-    const now = new Date();
-
-    const newNote: InsertNote = {
-        id: randomUUID(),
-        user_id: req.userId,
-        content: content,
-        title: aiAnalysis?.title || null,
-        summary: aiAnalysis?.summary || null,
-        tags: aiAnalysis?.tags ? aiAnalysis.tags : null,
-        embedding: vectorString,
-        suggestion: aiAnalysis?.suggestions || null,
-        created_at: now,
-        updated_at: now
-    };
-
     try {
+        // 2. AI 분석 수행
+        const [aiAnalysis, embeddingArray] = await Promise.all([
+            aiService.analyzeNote(content),
+            aiService.generateEmbedding(content)
+        ]);
+        const vectorString = `[${embeddingArray.join(', ')}]`; // pgvector에 맞는 문자열 포맷팅
+        const db = getDb();
+        const now = new Date();
+
+        const newNote: InsertNote = {
+            id: randomUUID(),
+            user_id: req.userId,
+            content: content,
+            title: aiAnalysis?.title || null,
+            summary: aiAnalysis?.summary || null,
+            tags: aiAnalysis?.tags ? JSON.stringify(aiAnalysis.tags) : null,
+            embedding: vectorString,
+            suggestion: aiAnalysis?.suggestions || null,
+            created_at: now,
+            updated_at: now
+        };
+
         const result = await db.insertInto('notes')
             .values(newNote)
             .returningAll()
@@ -49,8 +46,8 @@ router.post("/", async (req: Request, res: Response) => {
 
         return res.status(201).json(result);
     } catch (error) {
-        console.error("Note 생성 실패:", error);
-        return res.status(500).json({ message: "서버 에러" });
+        console.error("Note 생성 실패", error);
+        return res.status(500).json({ message: "노트 저장에 실패했습니다." });
     }
 });
 

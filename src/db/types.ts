@@ -23,7 +23,7 @@ export interface Note extends CommonColumns {
     content: string;
     title: string | null; // AI 생성 제목
     summary: string | null; // AI 생성 요약
-    tags: string[]; // AI 생성 태그
+    tags: string | null; // AI 생성 태그
     suggestion: string | null; // AI 생성 추가 제안
     embedding: string; // pgvector 임베딩 벡터 (Insert 시 "[0.1, 0.2...]" 형태의 문자열)
 }

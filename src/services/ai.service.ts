@@ -17,13 +17,18 @@ export const aiService = {
     analyzeNote: async (content: string) => {
         try {
             const response = await ai.models.generateContent({
-                model: "gemini-2.0-flash", // 2.5보다는 현재 안정적인 2.0-flash 권장
+                model: "gemini-2.5-flash", 
                 contents: `
-                당신은 사용자의 메모를 분석하고 가치를 더해주는 지능형 비서입니다.
+                당신은 사용자의 메모를 보고 기본적으로 요약과 정리를 하며 분석하고 가치를 더해주는 지능형 비서입니다.
+                질문이라고 판단되는 메모라면 충분한 답변을 해주고 직접 알아보라는 내용을 절대 전달하지마세요.
                 
                 [지침]
                 1. 사용자가 작성한 내용을 바탕으로 핵심 'title', 'summary', 'tags'를 추출하세요.
-                2. 만약 메모의 내용이 짧거나 특정 주제에 대해 빈약하다면 'suggestions' 필드에 상세히 작성하세요.
+                2. 메모에 대해 보충할 내용이나 메모에서 요청한 내용을 'suggestions' 필드에 반드시 3개 작성하세요.
+                3. suggestions 의 내용에는 주요 키워드나 주제를 관통하는 간략한 단어들을 **표시를 해서 앞쪽에 배치하고 
+                다음 **표시가 나오기 전까지 내용들 중에서 주요 키워드를 *표시로 감싸세요. 대신 키값에 해당하는 **표시로 감싼 단어는 *표시로 감싸지마세요. 중복이니까.
+                4. 알아보세요라는 뉘앙스의 단어는 사용하지 말고 직접 조사해서 suggestions에 내용을 전달해주세요.
+                5. 최종 응답을 주기전에 위 지침을 모두 지켰는지 검토하고 잘못됐다면 다시 수정하세요.
                 
                 메모 내용: "${content}"
                 `,
@@ -46,7 +51,7 @@ export const aiService = {
             return JSON.parse(resultText ?? '{}');
         } catch (error) {
             console.error("Gemini 분석 실패:", error);
-            return { title: "분석 실패", summary: "분석 중 오류 발생", tags: [] };
+            throw error;
         }
     },
 
@@ -56,7 +61,7 @@ export const aiService = {
     generateEmbedding: async (content: string) => {
         try {
             const result = await ai.models.embedContent({
-                model: "text-embedding-004",
+                model: "gemini-embedding-001",
                 contents: [content]
             });
 
@@ -66,7 +71,7 @@ export const aiService = {
             return new Array(768).fill(0);
         } catch (error) {
             console.error("Gemini 임베딩 생성 실패:", error);
-            return new Array(768).fill(0);
+            throw error;
         }
     },
 
