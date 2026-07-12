@@ -126,6 +126,7 @@ router.get("/:id", async (req: Request, res: Response) => {
         
         return res.json(note);
     } catch (error) {
+        console.error("Note 상세 조회 input : ", req.params);
         console.error("Note 상세 조회 실패: ", error);
         return res.status(500).json({ message: "서버 에러" });
     }
@@ -162,7 +163,7 @@ router.put("/:id", async (req: Request, res: Response) => {
                 content: content,
                 title: aiAnalysis?.title || null,
                 summary: aiAnalysis?.summary || null,
-                tags: aiAnalysis?.tags ? aiAnalysis.tags : null,
+                tags: aiAnalysis?.tags ? JSON.stringify(aiAnalysis.tags) : null,
                 embedding: vectorString,
                 suggestion: aiAnalysis?.suggestions || null,
                 updated_at: new Date()
