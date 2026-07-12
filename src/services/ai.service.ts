@@ -113,7 +113,7 @@ export const aiService = {
     generateSearchInsight: async (context: string) => {
         try {
             const response = await ai.models.generateContent({
-                model: "gemini-2.0-flash",
+                model: "gemini-2.5-flash",
                 contents: `다음 검색된 메모 리스트를 보고 의도와 요약을 한 문장으로 설명하세요: ${context}`
             });
 
@@ -152,7 +152,7 @@ export const aiService = {
 
             // 4. Gemini에게 질문 (이제 훨씬 적은 양의, 정확한 데이터만 전달됨)
             const response = await ai.models.generateContent({
-                model: "gemini-2.0-flash",
+                model: "gemini-2.5-flash",
                 contents: `
                     당신은 사용자의 메모를 기반으로 답하는 비서입니다. 
                     다음은 질문과 가장 관련성이 높은 메모들입니다:
